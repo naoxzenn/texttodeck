@@ -1,179 +1,93 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Text to Deck</title>
-<script src="https://cdn.tailwindcss.com"></script>
-
-<style>
-.flashcard { perspective: 1000px; }
-.flash-inner {
-  transition: transform .6s;
-  transform-style: preserve-3d;
-}
-.flashcard.flipped .flash-inner {
-  transform: rotateY(180deg);
-}
-.flash-face {
-  backface-visibility: hidden;
-}
-.flash-back {
-  transform: rotateY(180deg);
-}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Text → Deck</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
 </head>
+<body>
 
-<body class="bg-gray-100 p-6 min-h-screen">
-<div class="max-w-6xl mx-auto">
+  <!-- Background decoration -->
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
+  <div class="bg-grid"></div>
 
-<h1 class="text-3xl font-bold text-center mb-6">Text → Deck</h1>
+  <div class="wrapper">
 
-<textarea id="inputText"
-class="w-full h-48 p-4 rounded-xl border mb-4"
-placeholder="Contoh:
-Database adalah kumpulan data terstruktur.
+    <!-- HEADER -->
+    <header class="header">
+      <div class="logo">
+        <span class="logo-icon">⬡</span>
+        <span class="logo-text">Text<span class="accent">→</span>Deck</span>
+      </div>
+      <p class="tagline">Ubah catatan kuliah menjadi flashcard & slide dalam hitungan detik</p>
+    </header>
 
-- Data tersimpan rapi
-- Mudah diakses"></textarea>
+    <!-- INPUT SECTION -->
+    <section class="input-section">
+      <div class="input-card">
+        <label class="input-label">
+          <span class="label-dot"></span>
+          Tempel teks catatan kamu di sini
+        </label>
+        <textarea
+          id="inputText"
+          placeholder="Contoh:&#10;Database adalah kumpulan data yang terstruktur dan terorganisir.&#10;&#10;- Data tersimpan secara sistematis&#10;- Mudah diakses dan dikelola&#10;- Mendukung query yang kompleks"
+        ></textarea>
 
-<div class="flex gap-3 mb-4">
-<button onclick="generateDeck()" class="bg-blue-600 text-white px-6 py-2 rounded-xl">Generate</button>
-<button onclick="clearAll()" class="bg-gray-300 px-6 py-2 rounded-xl">Clear</button>
-</div>
+        <div class="hint-row">
+          <span class="hint"><span class="hint-key">X adalah Y</span> → Flashcard</span>
+          <span class="hint"><span class="hint-key">- item</span> → Slide List</span>
+          <span class="hint"><span class="hint-key">Paragraf</span> → Slide Teks</span>
+        </div>
 
-<div id="keywords" class="mb-6"></div>
+        <div class="btn-row">
+          <button id="generateBtn" onclick="generateDeck()">
+            <span class="btn-icon">✦</span>
+            Generate Deck
+          </button>
+          <button id="clearBtn" class="btn-secondary" onclick="clearAll()">
+            Hapus
+          </button>
+        </div>
+      </div>
+    </section>
 
-<div id="deckContainer" class="grid gap-6 md:grid-cols-2 lg:grid-cols-3"></div>
+    <!-- KEYWORDS OUTPUT -->
+    <div id="keywords"></div>
 
-</div>
-
-<script>
-let currentSlides = [];
-const stopwords = ["dan","yang","di","ke","dari","adalah","itu","ini","untuk","pada"];
-
-function generateDeck() {
-  const text = document.getElementById("inputText").value.trim();
-  const container = document.getElementById("deckContainer");
-  const keywordDiv = document.getElementById("keywords");
-
-  container.innerHTML = "";
-  keywordDiv.innerHTML = "";
-  currentSlides = [];
-
-  if (!text) {
-    alert("Masukkan teks terlebih dahulu");
-    return;
-  }
-
-  // =============================
-  // KATA KUNCI (HASHMAP)
-  // =============================
-  let freq = {};
-  text.toLowerCase()
-    .replace(/[^a-z\s]/g, "")
-    .split(/\s+/)
-    .forEach(w => {
-      if (w && !stopwords.includes(w)) {
-        freq[w] = (freq[w] || 0) + 1;
-      }
-    });
-
-  const topKeywords = Object.entries(freq)
-    .sort((a,b)=>b[1]-a[1])
-    .slice(0,5);
-
-  keywordDiv.innerHTML = `
-    <div class="bg-white p-4 rounded-xl shadow">
-      <strong>Kata kunci:</strong>
-      ${topKeywords.map(k=>`<span class="ml-2 px-2 py-1 bg-blue-100 rounded">${k[0]}</span>`).join("")}
+    <!-- STATS BAR -->
+    <div id="statsBar" class="stats-bar hidden">
+      <div class="stat">
+        <span id="statFlash" class="stat-num">0</span>
+        <span class="stat-label">Flashcard</span>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat">
+        <span id="statSlide" class="stat-num">0</span>
+        <span class="stat-label">Slide</span>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat">
+        <span id="statWords" class="stat-num">0</span>
+        <span class="stat-label">Kata</span>
+      </div>
     </div>
-  `;
 
-  // =============================
-  // LOGIKA LAMA (DITAMBAH FLASHCARD)
-  // =============================
-  const paragraphs = text.split(/\n\s*\n+/);
+    <!-- DECK OUTPUT -->
+    <section id="deckContainer" class="deck-container"></section>
 
-  paragraphs.forEach(para => {
-    para = para.trim();
-    if (!para) return;
+    <!-- EMPTY STATE -->
+    <div id="emptyState" class="empty-state">
+      <div class="empty-icon">◈</div>
+      <p>Deck kamu akan muncul di sini</p>
+    </div>
 
-    // ATURAN "X adalah Y"
-    const def = para.match(/^(.+?)\s+adalah\s+(.+)/i);
-    if (def) {
-      currentSlides.push({
-        type: "flashcard",
-        front: def[1],
-        back: def[2]
-      });
-      return;
-    }
+  </div>
 
-    // LIST
-    const lines = para.split("\n");
-    const bullets = lines.filter(l => /^[-•*]\s+/.test(l));
-    if (bullets.length >= 2) {
-      currentSlides.push({
-        type: "list",
-        content: bullets.map(b => b.replace(/^[-•*]\s+/, ""))
-      });
-      return;
-    }
-
-    // TEXT
-    currentSlides.push({
-      type: "text",
-      content: para
-    });
-  });
-
-  // =============================
-  // RENDER (MINIMAL CHANGE)
-  // =============================
-  currentSlides.forEach(slide => {
-    const card = document.createElement("div");
-
-    if (slide.type === "flashcard") {
-      card.className = "flashcard cursor-pointer";
-      card.onclick = () => card.classList.toggle("flipped");
-      card.innerHTML = `
-        <div class="flash-inner relative h-44">
-          <div class="flash-face absolute inset-0 bg-white rounded-xl shadow flex items-center justify-center font-bold text-lg">
-            ${slide.front}
-          </div>
-          <div class="flash-face flash-back absolute inset-0 bg-blue-600 text-white rounded-xl shadow flex items-center justify-center p-4">
-            ${slide.back}
-          </div>
-        </div>`;
-    }
-
-    else if (slide.type === "list") {
-      card.innerHTML = `
-        <div class="bg-white p-6 rounded-xl shadow">
-          <ul class="list-disc ml-6 space-y-2">
-            ${slide.content.map(x=>`<li>${x}</li>`).join("")}
-          </ul>
-        </div>`;
-    }
-
-    else {
-      card.innerHTML = `
-        <div class="bg-white p-6 rounded-xl shadow">
-          <p>${slide.content}</p>
-        </div>`;
-    }
-
-    container.appendChild(card);
-  });
-}
-
-function clearAll() {
-  document.getElementById("inputText").value = "";
-  document.getElementById("deckContainer").innerHTML = "";
-  document.getElementById("keywords").innerHTML = "";
-  currentSlides = [];
-}
-</script>
+  <script src="app.js"></script>
 </body>
 </html>
